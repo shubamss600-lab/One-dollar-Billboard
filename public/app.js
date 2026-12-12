@@ -1,7 +1,8 @@
 const state = {
   mode: 'demo',
-  currency: 'USD',
-  priceSubunits: 100,
+  currency: 'INR',
+  priceSubunits: 9242,
+  liveFx: true,
   razorpayKeyId: null,
   active: [],
   pendingDemoSlot: null,
@@ -40,6 +41,11 @@ function formatMoney(subunits, currency = state.currency) {
     return `$${isWhole ? major : major.toFixed(2)}`;
   }
   return `${currency} ${major.toFixed(2)}`;
+}
+
+function formatDisplayPrice() {
+  const native = formatMoney(state.priceSubunits, state.currency);
+  return state.liveFx && state.currency === 'INR' ? `$1 (${native})` : native;
 }
 
 function loadRazorpaySdk() {
@@ -84,7 +90,7 @@ function renderBoard(data) {
   if (state.active.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-board';
-    empty.textContent = `No names yet — put yours on top for ${formatMoney(state.priceSubunits)}!`;
+    empty.textContent = `No names yet — put yours on top for ${formatDisplayPrice()}!`;
     els.activeGrid.appendChild(empty);
   } else {
     state.active.forEach((slot, idx) => {
@@ -164,11 +170,12 @@ async function init() {
   if (cfgRes.ok) {
     const cfg = await cfgRes.json();
     state.mode = cfg.mode;
-    state.currency = cfg.currency || 'USD';
-    state.priceSubunits = cfg.priceSubunits ?? 100;
+    state.currency = cfg.currency || 'INR';
+    state.priceSubunits = cfg.priceSubunits ?? 9242;
+    state.liveFx = Boolean(cfg.liveFx);
     state.razorpayKeyId = cfg.razorpayKeyId;
 
-    const priceLabel = formatMoney(state.priceSubunits, state.currency);
+    const priceLabel = formatDisplayPrice();
     document.title = 'The $1 Billboard — Latest Name on Top';
     els.subtitlePrice.textContent = priceLabel;
     els.formPrice.textContent = priceLabel;

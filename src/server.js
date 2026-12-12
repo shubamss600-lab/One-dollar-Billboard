@@ -13,6 +13,7 @@ import {
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
 } from './razorpay.js';
+import { createUsdInrRateProvider } from './fx.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -82,14 +83,40 @@ export function createBillboardServer(config = {}) {
   const currency = String(
     config.currency ?? process.env.SLOT_CURRENCY ?? DEFAULT_CURRENCY
   ).toUpperCase();
-  const priceSubunits = Number(
+  const staticPriceSubunits = Number(
     config.priceSubunits ?? process.env.SLOT_PRICE_SUBUNITS ?? DEFAULT_PRICE_SUBUNITS
   );
+  const liveUsdInr =
+    config.liveUsdInr ??
+    (process.env.LIVE_USD_INR !== undefined
+      ? process.env.LIVE_USD_INR !== 'false'
+      : currency === 'INR');
 
-  const store = new BillboardStore(dataPath, { currency, priceSubunits });
+  const getUsdInrQuote = config.getUsdInrQuote || createUsdInrRateProvider();
+  const store = new BillboardStore(dataPath, { currency, priceSubunits: staticPriceSubunits });
   const isRazorpayConfigured = Boolean(
     razorpayKeyId && razorpayKeyId.startsWith('rzp_') && razorpayKeySecret
   );
+
+  async function resolveCurrentPricing() {
+    if (currency === 'INR' && liveUsdInr) {
+      const quote = await getUsdInrQuote();
+      return {
+        currency: 'INR',
+        priceSubunits: quote.paise,
+        liveFx: true,
+        usdInrRate: quote.rate,
+        fxSource: quote.source,
+      };
+    }
+    return {
+      currency,
+      priceSubunits: staticPriceSubunits,
+      liveFx: false,
+      usdInrRate: null,
+      fxSource: null,
+    };
+  }
 
   // Sliding-window rate limit per IP for checkout creation
   const rateBuckets = new Map();
@@ -108,16 +135,21 @@ export function createBillboardServer(config = {}) {
 
     try {
       if (req.method === 'GET' && pathname === '/api/config') {
+        const pricing = await resolveCurrentPricing();
         return sendJson(res, 200, {
           mode: isRazorpayConfigured ? 'razorpay' : 'demo',
-          currency,
-          priceSubunits,
+          currency: pricing.currency,
+          priceSubunits: pricing.priceSubunits,
+          liveFx: pricing.liveFx,
+          usdInrRate: pricing.usdInrRate,
+          fxSource: pricing.fxSource,
           razorpayKeyId: isRazorpayConfigured ? razorpayKeyId : null,
         });
       }
 
       if (req.method === 'GET' && pathname === '/api/slots') {
-        return sendJson(res, 200, store.listPublic());
+        const pricing = await resolveCurrentPricing();
+        return sendJson(res, 200, store.listPublic(pricing));
       }
 
       if (req.method === 'POST' && pathname === '/api/checkout') {
@@ -134,7 +166,8 @@ export function createBillboardServer(config = {}) {
           return sendJson(res, 400, { error: 'Invalid JSON payload' });
         }
 
-        const created = store.createPendingSlot(body);
+        const pricing = await resolveCurrentPricing();
+        const created = store.createPendingSlot(body, Date.now(), pricing);
         if (!created.ok) {
           return sendJson(res, 400, { error: created.error });
         }
@@ -143,8 +176,8 @@ export function createBillboardServer(config = {}) {
           const order = await createRazorpayOrder({
             keyId: razorpayKeyId,
             keySecret: razorpayKeySecret,
-            amount: priceSubunits,
-            currency,
+            amount: pricing.priceSubunits,
+            currency: pricing.currency,
             receipt: `slot_${created.slot.id.slice(0, 28)}`,
             notes: {
               slotId: created.slot.id,

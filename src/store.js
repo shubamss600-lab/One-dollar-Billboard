@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-export const DEFAULT_CURRENCY = 'USD';
-export const DEFAULT_PRICE_SUBUNITS = 100; // $1.00 in cents
+export const DEFAULT_CURRENCY = 'INR';
+export const DEFAULT_PRICE_SUBUNITS = 9242;
 
 export function validateSlotInput(input) {
   const displayName = String(input?.displayName ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -47,15 +47,19 @@ export class BillboardStore {
     fs.renameSync(tmp, this.filePath);
   }
 
-  createPendingSlot(input, nowMs = Date.now()) {
+  createPendingSlot(input, nowMs = Date.now(), pricing = {}) {
     const check = validateSlotInput(input);
     if (!check.ok) return check;
+
+    const slotCurrency = String(pricing.currency || this.currency).toUpperCase();
+    const quotedSubunits = Number(pricing.priceSubunits) || this.priceSubunits;
 
     const slot = {
       id: crypto.randomUUID(),
       displayName: check.data.displayName,
       status: 'pending', // 'pending' | 'active' | 'hidden'
-      currency: this.currency,
+      currency: slotCurrency,
+      quotedSubunits,
       paidSubunits: 0,
       paymentRef: null,
       orderId: null,
@@ -89,8 +93,8 @@ export class BillboardStore {
     }
 
     slot.status = 'active';
-    slot.currency = this.currency;
-    slot.paidSubunits = this.priceSubunits;
+    slot.currency = slot.currency || this.currency;
+    slot.paidSubunits = slot.quotedSubunits || this.priceSubunits;
     slot.paymentRef = String(paymentRef || 'manual');
     slot.activatedAt = nowMs;
     this._save();
@@ -105,7 +109,7 @@ export class BillboardStore {
     return slot;
   }
 
-  listPublic() {
+  listPublic(currentPricing = {}) {
     // Latest paid active name stays at index 0 (newest first) with no time limit
     const active = this.slots
       .filter((s) => s.activatedAt !== null && s.status === 'active')
@@ -118,8 +122,8 @@ export class BillboardStore {
     );
 
     return {
-      currency: this.currency,
-      priceSubunits: this.priceSubunits,
+      currency: currentPricing.currency || this.currency,
+      priceSubunits: currentPricing.priceSubunits || this.priceSubunits,
       active,
       stats: {
         activeCount: active.length,

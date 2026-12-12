@@ -155,7 +155,7 @@ test('HTTP API verifies Razorpay payment signature and activates slot', async ()
   }
 });
 
-test('HTTP API supports Demo Checkout and places latest name on top', async () => {
+test('HTTP API supports Demo Checkout with live USD->INR pricing and places latest name on top', async () => {
   const dataPath = tmpDataFile();
   const adminToken = 'super-secret-admin';
   const { server } = createBillboardServer({
@@ -163,6 +163,9 @@ test('HTTP API supports Demo Checkout and places latest name on top', async () =
     razorpayKeyId: '',
     razorpayKeySecret: '',
     adminToken,
+    currency: 'INR',
+    liveUsdInr: true,
+    getUsdInrQuote: async () => ({ rate: 92.5, paise: 9250, source: 'mock' }),
   });
 
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -170,6 +173,11 @@ test('HTTP API supports Demo Checkout and places latest name on top', async () =
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
+    const cfg = await (await fetch(`${baseUrl}/api/config`)).json();
+    assert.equal(cfg.currency, 'INR');
+    assert.equal(cfg.priceSubunits, 9250);
+    assert.equal(cfg.liveFx, true);
+
     for (const name of ['First Person', 'Second Person']) {
       const checkoutRes = await fetch(`${baseUrl}/api/checkout`, {
         method: 'POST',
@@ -188,7 +196,7 @@ test('HTTP API supports Demo Checkout and places latest name on top', async () =
     assert.equal(after.active.length, 2);
     assert.equal(after.active[0].displayName, 'Second Person');
     assert.equal(after.active[1].displayName, 'First Person');
-    assert.equal(after.stats.totalRevenueSubunits, 200);
+    assert.equal(after.stats.totalRevenueSubunits, 18500);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
