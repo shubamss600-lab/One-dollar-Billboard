@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: one-dollar-billboard
+    runtime: node
+    plan: free
+    buildCommand: "echo ready"
+    startCommand: "npm start"
+    envVars:
+      - key: SLOT_CURRENCY
+        value: USD
+      - key: SLOT_PRICE_SUBUNITS
+        value: "100"
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false

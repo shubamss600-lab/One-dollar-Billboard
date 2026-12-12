@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Panel — The $1 X Billboard</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page" style="max-width: 900px;">
+    <header class="hero" style="text-align: left;">
+      <div class="hero-top" style="justify-content: space-between;">
+        <a href="/" class="admin-link">← Back to Live Billboard</a>
+        <span class="pill">Owner Moderation &amp; Revenue</span>
+      </div>
+      <h1>Owner Panel</h1>
+    </header>
+
+    <section class="claim-panel" style="margin-bottom: 20px;">
+      <form id="auth-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input id="admin-token-input" type="password" placeholder="Enter ADMIN_TOKEN from .env" style="flex:1; min-width:220px;" required />
+        <button type="submit" class="cta-btn">Load Paid Slots</button>
+      </form>
+      <p id="admin-error" class="form-error hidden" style="margin-top:10px;"></p>
+    </section>
+
+    <section id="admin-content" class="hidden">
+      <div class="stats-bar" style="margin-bottom: 18px;">
+        <div class="stat-pill"><span class="stat-val" id="adm-count">0</span><span class="stat-lbl">Paid Slots</span></div>
+        <div class="stat-pill"><span class="stat-val" id="adm-rev">$0.00</span><span class="stat-lbl">Gross Revenue</span></div>
+      </div>
+      <div id="admin-list" class="slots-grid"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    const form = document.getElementById('auth-form');
+    const tokenInput = document.getElementById('admin-token-input');
+    const errEl = document.getElementById('admin-error');
+    const contentEl = document.getElementById('admin-content');
+    const listEl = document.getElementById('admin-list');
+    let currentToken = '';
+
+    async function loadAdmin() {
+      errEl.classList.add('hidden');
+      const res = await fetch('/api/admin/slots', { headers: { 'x-admin-token': currentToken } });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Unauthorized';
+        errEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        return;
+      }
+      contentEl.classList.remove('hidden');
+      document.getElementById('adm-count').textContent = String(data.totalPaidSlots);
+      const major = (data.totalRevenueSubunits ?? 0) / 100;
+      const sym = data.currency === 'INR' ? '₹' : data.currency === 'USD' ? '$' : `${data.currency} `;
+      document.getElementById('adm-rev').textContent = `${sym}${major.toFixed(2)}`;
+      listEl.innerHTML = '';
+
+      for (const slot of data.slots) {
+        const card = document.createElement('article');
+        card.className = 'slot-card';
+        card.innerHTML = `
+          <div class="slot-head">
+            <div class="slot-name"></div>
+            <span class="timer-badge">${slot.status === 'hidden' ? 'Hidden' : 'Live'}</span>
+          </div>
+        `;
+        card.querySelector('.slot-name').textContent = slot.displayName;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-secondary';
+        const willHide = slot.status !== 'hidden';
+        btn.textContent = willHide ? 'Hide from Board' : 'Restore to Board';
+        btn.addEventListener('click', async () => {
+          await fetch('/api/admin/moderate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-admin-token': currentToken },
+            body: JSON.stringify({ slotId: slot.id, hidden: willHide }),
+          });
+          loadAdmin();
+        });
+        card.appendChild(btn);
+        listEl.appendChild(card);
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      currentToken = tokenInput.value;
+      loadAdmin();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The $1 Billboard — Latest Name on Top</title>
+  <meta name="description" content="Pay $1 to put your name on The $1 Billboard. No time limit — the latest name always stays on top." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="pill" id="mode-pill">Loading...</span>
+        <a href="/policies" class="admin-link">Policies</a>
+        <a href="/admin" class="admin-link">Owner Panel</a>
+      </div>
+      <h1>The <span class="highlight">$1</span> Billboard</h1>
+      <p class="subtitle">
+        Pay <strong id="subtitle-price">$1</strong> to put your <strong>name</strong> on the billboard forever — the <strong>latest one stays on top</strong>. Nothing else, just your name.
+      </p>
+      <div class="stats-bar" aria-label="Billboard statistics">
+        <div class="stat-pill">
+          <span class="stat-val" id="stat-total">0</span>
+          <span class="stat-lbl">Names on Board</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-val" id="stat-revenue">$0</span>
+          <span class="stat-lbl">Total Earned</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="banner-alert" class="banner-alert hidden" role="status">
+      <div id="banner-alert-text"></div>
+      <a id="share-x-btn" class="share-x-btn hidden" target="_blank" rel="noopener noreferrer">Post on X</a>
+    </div>
+
+    <main class="layout">
+      <section class="claim-panel" aria-labelledby="claim-heading">
+        <h2 id="claim-heading">Put Your Name on Top (<span id="form-price">$1</span>)</h2>
+        <form id="claim-form" class="claim-form" novalidate>
+          <div class="field">
+            <div class="label-row">
+              <label for="name-input">Your Name</label>
+              <span class="char-count" id="char-count">0 / 40</span>
+            </div>
+            <input id="name-input" name="displayName" type="text" maxlength="40" placeholder="Aarav Sharma" required />
+          </div>
+
+          <div class="preview-block">
+            <span class="preview-label">Billboard Preview</span>
+            <article class="slot-card is-latest" id="live-preview">
+              <div class="slot-name" id="prev-name">Your Name</div>
+            </article>
+          </div>
+
+          <p id="form-error" class="form-error hidden" role="alert"></p>
+
+          <button type="submit" id="submit-btn" class="cta-btn">
+            Put My Name on Top for $1
+          </button>
+        </form>
+      </section>
+
+      <section class="board-panel" aria-labelledby="board-heading">
+        <div class="section-head">
+          <h2 id="board-heading">The $1 Billboard <span class="live-dot" aria-hidden="true"></span></h2>
+          <span class="section-sub">Latest name stays on top</span>
+        </div>
+
+        <div id="active-grid" class="slots-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Demo Checkout Modal (shown only when Razorpay keys are not set yet) -->
+  <div id="demo-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+    <div class="modal-card">
+      <h3 id="demo-modal-title">Demo Checkout (<span id="modal-price">$1</span>)</h3>
+      <p class="modal-desc">
+        Razorpay keys aren't configured yet, so this simulates the Razorpay checkout flow locally.
+      </p>
+      <div class="modal-summary" id="demo-summary"></div>
+      <div class="modal-actions">
+        <button type="button" id="demo-cancel-btn" class="btn-secondary">Cancel</button>
+        <button type="button" id="demo-pay-btn" class="cta-btn">Pay $1 (Demo)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

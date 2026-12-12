@@ -1,0 +1,11 @@
+{
+  "name": "x-dollar-billboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "6-Hour $1 X/Twitter Billboard web app with Stripe Checkout and Demo mode",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/billboard.test.mjs"
+  }
+}
